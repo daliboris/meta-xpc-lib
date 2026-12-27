@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:description xmlns:x="http://www.jenitennison.com/xslt/xspec"
+ xmlns:p="http://www.w3.org/ns/xproc"
+ xmlns:xmeta="https://www.daliboris.cz/ns/xproc/meta/1.0"
+ stylesheet="../../xslt/xproc-options.xsl">
+ <x:scenario label="options of a pipeline">
+  <x:call function="xmeta:options"><x:param select="string(resolve-uri('xproc-options/pipeline.xpl', $x:xspec-uri))"/></x:call>
+  <x:expect label="without those of a nested step" test="$x:result/@name ! string(.)" select="'chapters', 'letters', 'debug-path'"/>
+ </x:scenario>
+ <x:scenario label="values of an option">
+  <x:scenario label="from @values">
+   <x:call function="xmeta:option-values"><x:param select="doc(resolve-uri('xproc-options/pipeline.xpl', $x:xspec-uri))/*/p:option[@name = 'chapters']"/></x:call>
+   <x:expect label="not from the default" select="'A', 'Ch', 'it''s'"/>
+  </x:scenario>
+  <x:scenario label="from @select if there is no @values">
+   <x:call function="xmeta:option-values"><x:param select="doc(resolve-uri('xproc-options/pipeline.xpl', $x:xspec-uri))/*/p:option[@name = 'letters']"/></x:call>
+   <x:expect label="both kinds of quotes" select="'B', 'C'"/>
+  </x:scenario>
+  <x:scenario label="without literals">
+   <x:call function="xmeta:option-values"><x:param select="doc(resolve-uri('xproc-options/pipeline.xpl', $x:xspec-uri))/*/p:option[@name = 'debug-path']"/></x:call>
+   <x:expect label="nothing" select="()"/>
+  </x:scenario>
+  <x:scenario label="of an undeclared option">
+   <x:call function="xmeta:option-values"><x:param select="()"/></x:call>
+   <x:expect label="nothing" select="()"/>
+  </x:scenario>
+ </x:scenario>
+</x:description>
