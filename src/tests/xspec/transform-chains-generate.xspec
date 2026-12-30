@@ -7,7 +7,7 @@
 
  <x:scenario label="a step with p:xslt steps, a debug dump and a step switched off">
   <x:context href="transform-chain/library.xpl"/>
-  <x:expect label="only the steps with a chain are generated" test="/p:library/p:declare-step/@type ! string(.)" select="'t:step-chain', 't:mapped-chain', 't:calling-chain'"/>
+  <x:expect label="only the steps with a chain are generated" test="/p:library/p:declare-step/@type ! string(.)" select="'t:step-chain', 't:mapped-chain', 't:calling-chain', 't:divided-chain'"/>
   <x:expect label="the stylesheets in their order, with parameters" test="//p:declare-step[@type = 't:step-chain']/p:variable/@select ! string(.)" select="
    'map {''href'' : resolve-uri(''append.xsl'', static-base-uri())}',
    'map {''href'' : resolve-uri(''append.xsl'', static-base-uri()), ''parameters'' : map {''text'' : ''x''}}'"/>
@@ -16,6 +16,12 @@
   <x:expect label="the last stylesheet with a character map (in an imported module) stays a separate p:xslt, whose result keeps the map"
    test="//p:declare-step[@type = 't:mapped-chain']/p:xslt/p:with-input/@href ! string(.)" select="'../xslt/transform-chain.xsl', 'character-map-imported.xsl'"/>
   <x:expect label="called steps of the library are replaced by their stylesheets" test="//p:declare-step[@type = 't:calling-chain']/p:variable/@select ! replace(., '^.*?''([^'']+\.xsl)''.*$', '$1')" select="'first.xsl', 'append.xsl', 'append.xsl', 'linear.xsl', 'last.xsl'"/>
+  <x:expect label="without xmeta:split there is no option parts" test="//p:declare-step[p:option/@name = 'parts']/@type ! string(.)" select="'t:divided-chain'"/>
+  <x:expect label="parts: before the split, on the parts, after the merge" test="//p:declare-step[@type = 't:divided-chain']/p:choose/p:when[@test = '$parts gt 1']//p:with-option/@select ! string(.)"
+   select="'map {''stylesheets'' : ($preceding, $s01)}', 'map {''parts'' : $parts}', 'map {''stylesheets'' : ($s02, $s03)}', 'map {''stylesheets'' : ($s04, $following)}'"/>
+  <x:expect label="parts: the steps in their order" test="//p:declare-step[@type = 't:divided-chain']/p:choose/p:when/* ! string-join((local-name(), p:with-input/@href), ' ')"
+   select="'xslt ../xslt/transform-chain.xsl', 'xslt split.xsl', 'for-each', 'wrap-sequence', 'xslt merge.xsl', 'xslt ../xslt/transform-chain.xsl'"/>
+  <x:expect label="one part: the whole chain in one transformation" test="//p:declare-step[@type = 't:divided-chain']/p:choose/p:otherwise//p:with-option/@select ! string(.)" select="'map {''stylesheets'' : ($preceding, $s01, $s02, $s03, $s04, $following)}'"/>
   <x:expect label="nothing can follow such a chain" test="empty(//p:declare-step[@type = 't:mapped-chain']/p:option[@name = 'following'])"/>
  </x:scenario>
 
@@ -42,6 +48,24 @@
    <x:context select="/">
     <p:library version="3.0"><p:declare-step type="t:step"><p:choose>
      <p:when test="$debug"><p:xslt><p:with-input port="stylesheet" href="a.xsl"/><p:with-option name="parameters" select="map {{'a' : $a}}"/></p:xslt></p:when>
+     <p:otherwise><t:step-chain/></p:otherwise>
+    </p:choose></p:declare-step></p:library>
+   </x:context>
+   <x:expect label="error" test="local-name-from-QName($x:result?err?code)" select="'unsupported'"/>
+  </x:scenario>
+  <x:scenario label="xmeta:split without xmeta:merge">
+   <x:context select="/">
+    <p:library version="3.0" xmlns:xmeta="https://www.daliboris.cz/ns/xproc/meta/1.0"><p:declare-step type="t:step"><p:choose>
+     <p:when test="$debug"><p:xslt xmeta:split="s.xsl"><p:with-input port="stylesheet" href="transform-chain/append.xsl"/></p:xslt></p:when>
+     <p:otherwise><t:step-chain/></p:otherwise>
+    </p:choose></p:declare-step></p:library>
+   </x:context>
+   <x:expect label="error" test="local-name-from-QName($x:result?err?code)" select="'unsupported'"/>
+  </x:scenario>
+  <x:scenario label="xmeta:merge before xmeta:split">
+   <x:context select="/">
+    <p:library version="3.0" xmlns:xmeta="https://www.daliboris.cz/ns/xproc/meta/1.0"><p:declare-step type="t:step"><p:choose>
+     <p:when test="$debug"><p:xslt xmeta:merge="m.xsl"><p:with-input port="stylesheet" href="transform-chain/append.xsl"/></p:xslt><p:xslt xmeta:split="s.xsl"><p:with-input port="stylesheet" href="transform-chain/append.xsl"/></p:xslt></p:when>
      <p:otherwise><t:step-chain/></p:otherwise>
     </p:choose></p:declare-step></p:library>
    </x:context>

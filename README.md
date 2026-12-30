@@ -28,6 +28,18 @@ A step of the source library has a branch for debugging with single `p:xslt` ste
 
 Calls of other steps of the same library are replaced by the stylesheets of these steps. What a chain cannot express (other steps, variables in the parameters) is an error.
 
+### Parts of the document at the same time
+
+Stylesheets that process parts of the document independently can run on several parts at once, if the processor runs the iterations of `p:for-each` in parallel. Mark the first and the last of them:
+
+```xml
+<p:xslt xmeta:split="split.xsl">…</p:xslt>
+<p:xslt>…</p:xslt>
+<p:xslt xmeta:merge="merge.xsl">…</p:xslt>
+```
+
+The generated step then has the option `parts` (default 1: the whole chain in one transformation). `split.xsl` gets the parameter `parts` and returns an element whose children are the parts; `merge.xsl` gets the processed parts, in the same order, in an element `parts`. A chain can have one such section; a last stylesheet with a character map cannot be in it.
+
 ## Tests
 
 `xspec.bat -e src\tests\xspec\<name>.xspec`
